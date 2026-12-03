@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURORA AI — Multi-Timeframe SMC Strategy &amp; Chart Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#0d1117',
+            panel: '#161b22',
+            panelAlt: '#1c222d',
+            borderSubtle: '#262e3d',
+            neonCyan: '#00f5d4',
+            electricPurple: '#8b5cf6',
+            bullEmerald: '#10b981',
+            bearCoral: '#ef4444',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0d1117;
+      color: #e6edf3;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3445;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3d4961;
+    }
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 12px rgba(0, 245, 212, 0.25), 0 0 24px rgba(139, 92, 246, 0.18);
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(0, 245, 212, 0.45), 0 0 32px rgba(139, 92, 246, 0.32);
+      }
+    }
+    .scan-btn-glow {
+      animation: pulseGlow 2.4s infinite ease-in-out;
+    }
+    @keyframes toastSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-anim {
+      animation: toastSlideIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#0d1117] text-[#e6edf3] min-h-screen flex flex-col">
+
+  <!-- Main Workspace Container: Left Nav Rail + Center Chart + Right Co-Pilot -->
+  <div class="flex flex-col md:flex-row flex-1 w-full min-h-screen overflow-hidden">
+
+    <!-- LEFT SIDEBAR NAVIGATION RAIL -->
+    <nav id="leftSidebarNav" aria-label="AURORA Main Navigation"
+      class="w-full md:w-52 lg:w-56 bg-[#161b22] border-b md:border-b-0 md:border-r border-[#262e3d] flex md:flex-col justify-between p-2 md:p-3 gap-1.5 shrink-0 z-20">
+      <div class="flex md:flex-col items-center md:items-stretch gap-1 overflow-x-auto md:overflow-visible w-full">
+        <!-- Brand Header inside Left Sidebar -->
+        <div class="hidden md:flex items-center gap-2.5 px-3 py-2.5 mb-2 rounded-xl bg-[#0d1117]/90 border border-[#262e3d]">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00f5d4]/25 via-[#8b5cf6]/30 to-[#10b981]/25 border border-[#00f5d4]/50 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-[#00f5d4]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 3L4 20h3.5l2-4.5h5L16.5 20H20L12 3z" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M8.5 13h7" stroke="#8b5cf6" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold tracking-wider text-sm bg-gradient-to-r from-[#00f5d4] via-[#c4b5fd] to-[#10b981] bg-clip-text text-transparent truncate">AURORA</div>
+            <div class="text-[10px] font-mono-num text-slate-400 truncate">SMC Studio</div>
+          </div>
+        </div>
+
+        <!-- 1. Strategy & Signal -->
+        <button type="button" data-nav="strategy"
+          class="side-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#1c222d] text-white border border-[#262e3d] transition cursor-pointer whitespace-nowrap">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5 text-[#00f5d4] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 13h4l3-7 4 14 3-7h4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Strategy &amp; Signal</span>
+          </span>
+        </button>
+
+        <!-- 2. Checklist (4-Stages) -->
+        <button type="button" data-nav="checklist"
+          class="side-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1c222d]/70 border border-transparent transition cursor-pointer whitespace-nowrap">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5 text-[#8b5cf6] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 11l3 3L22 4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Checklist (4-Stages)</span>
+          </span>
+          <span id="sideChecklistBadge" class="hidden md:inline-flex text-[10px] font-mono-num px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">11/12</span>
+        </button>
+
+        <!-- 3. AI Chat -->
+        <button type="button" data-nav="chat"
+          class="side-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1c222d]/70 border border-transparent transition cursor-pointer whitespace-nowrap">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5 text-[#38bdf8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M8 10h8M8 14h5" stroke-linecap="round" />
+            </svg>
+            <span>AI Chat</span>
+          </span>
+        </button>
+
+        <!-- 4. Trade -->
+        <button type="button" data-nav="trade"
+          class="side-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1c222d]/70 border border-transparent transition cursor-pointer whitespace-nowrap">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5 text-[#10b981] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Trade</span>
+          </span>
+          <span id="sideTradeBadge" class="hidden md:inline-flex text-[10px] font-mono-num px-1.5 py-0.5 rounded-full bg-[#1c222d] text-slate-300 border border-[#262e3d]">0</span>
+        </button>
+      </div>
+
+      <!-- Bottom Status Pill in Left Sidebar -->
+      <div class="hidden md:flex items-center justify-between px-3 py-2 rounded-xl bg-[#0d1117] border border-[#262e3d] text-[11px] font-mono-num">
+        <span class="text-slate-400">4-Stage Gate</span>
+        <span id="sideGateState" class="font-bold text-amber-300">WAIT</span>
+      </div>
+    </nav>
+
+    <!-- CENTER CHART PANEL: Top Toolbar + Vertical Drawing Tools + Interactive Chart Canvas -->
+    <section class="w-full md:flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-[#262e3d] bg-[#0d1117] min-w-0">
+
+      <!-- Top Control Bar -->
+      <header class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#161b22] border-b border-[#262e3d]">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Mobile Brand Mark (shown when left sidebar is horizontal on small screens) -->
+          <div class="flex md:hidden items-center gap-2 pr-2 border-r border-[#262e3d]">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#00f5d4]/25 via-[#8b5cf6]/30 to-[#10b981]/25 border border-[#00f5d4]/50 flex items-center justify-center">
+              <svg class="w-4 h-4 text-[#00f5d4]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 3L4 20h3.5l2-4.5h5L16.5 20H20L12 3z" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M8.5 13h7" stroke="#8b5cf6" stroke-linecap="round" />
+              </svg>
+            </div>
+            <span class="font-bold tracking-wider text-xs bg-gradient-to-r from-[#00f5d4] via-[#c4b5fd] to-[#10b981] bg-clip-text text-transparent">AURORA</span>
+          </div>
+
+          <!-- Asset Selector -->
+          <div class="relative">
+            <select id="assetSelect" aria-label="Select Trading Pair"
+              class="appearance-none bg-[#1c222d] hover:bg-[#232b38] text-white text-xs sm:text-sm font-semibold rounded-lg pl-3 pr-8 py-1.5 border border-[#262e3d] focus:outline-none focus:border-[#00f5d4] transition cursor-pointer">
+              <option value="XAUUSD" selected>XAUUSD — Gold vs US Dollar</option>
+              <option value="EURUSD">EURUSD — Euro vs US Dollar</option>
+              <option value="GBPUSD">GBPUSD — British Pound vs USD</option>
+              <option value="NAS100">NAS100 — US Tech 100 Index</option>
+            </select>
+            <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            </svg>
+          </div>
+
+          <!-- Timeframe Switcher (M5, M15, H1, H4, D1) -->
+          <div id="timeframeGroup" class="flex items-center bg-[#0d1117] p-0.5 rounded-lg border border-[#262e3d]" role="group" aria-label="Timeframe Switcher">
+            <button type="button" data-tf="M5" class="tf-btn px-2 py-1 text-xs font-mono-num rounded-md text-slate-400 hover:text-white transition cursor-pointer">M5</button>
+            <button type="button" data-tf="M15" class="tf-btn px-2 py-1 text-xs font-mono-num rounded-md text-slate-400 hover:text-white transition cursor-pointer">M15</button>
+            <button type="button" data-tf="H1" class="tf-btn px-2 py-1 text-xs font-mono-num rounded-md bg-[#1c222d] text-[#00f5d4] font-semibold transition cursor-pointer">H1</button>
+            <button type="button" data-tf="H4" class="tf-btn px-2 py-1 text-xs font-mono-num rounded-md text-slate-400 hover:text-white transition cursor-pointer">H4</button>
+            <button type="button" data-tf="D1" class="tf-btn px-2 py-1 text-xs font-mono-num rounded-md text-slate-400 hover:text-white transition cursor-pointer">D1</button>
+          </div>
+
+          <!-- Live Bid / Ask Boxes -->
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="quickSellBtn" title="Quick Sell Quote"
+              class="flex flex-col items-start px-2.5 py-1 rounded-lg bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/35 transition cursor-pointer">
+              <span class="text-[10px] uppercase tracking-wider text-[#ef4444] font-semibold leading-none mb-0.5">Sell Bid</span>
+              <span id="bidPriceDisplay" class="text-xs font-mono-num font-bold text-white leading-none">3768.20</span>
+            </button>
+            <button type="button" id="quickBuyBtn" title="Quick Buy Quote"
+              class="flex flex-col items-start px-2.5 py-1 rounded-lg bg-[#10b981]/10 hover:bg-[#10b981]/20 border border-[#10b981]/35 transition cursor-pointer">
+              <span class="text-[10px] uppercase tracking-wider text-[#10b981] font-semibold leading-none mb-0.5">Buy Ask</span>
+              <span id="askPriceDisplay" class="text-xs font-mono-num font-bold text-white leading-none">3768.65</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Analyze Chart CTA + Reset View -->
+        <div class="flex items-center gap-2">
+          <button type="button" id="resetViewBtn" title="Reset Zoom & Pan"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#1c222d] hover:bg-[#252e3d] text-slate-300 border border-[#262e3d] transition cursor-pointer">
+            Reset View
+          </button>
+          <button type="button" id="analyzeChartBtn"
+            class="scan-btn-glow flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-[#0d1117] bg-gradient-to-r from-[#00f5d4] via-[#38bdf8] to-[#8b5cf6] hover:brightness-110 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 3v2m0 14v2M5.64 5.64l1.41 1.41m9.9 9.9l1.41 1.41M3 12h2m14 0h2M5.64 18.36l1.41-1.41m9.9-9.9l1.41-1.41" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+            <span>Analyze Chart</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body: Left Vertical Drawing Toolbar + Canvas -->
+      <div class="flex flex-1 min-h-[440px] lg:min-h-0 relative overflow-hidden">
+
+        <!-- Left Vertical Drawing Toolbar -->
+        <aside class="w-11 sm:w-12 bg-[#161b22] border-r border-[#262e3d] flex flex-col items-center py-2.5 gap-1.5 z-10 shrink-0" aria-label="Drawing Tools">
+          <button type="button" data-tool="crosshair" title="Crosshair (Pan & Inspect)"
+            class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center bg-[#00f5d4]/15 text-[#00f5d4] border border-[#00f5d4]/40 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v5m0 10v5M2 12h5m10 0h5" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <button type="button" data-tool="trendline" title="Trendline (Click & Drag on Chart)"
+            class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1c222d] border border-transparent transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 20L20 4" stroke-linecap="round" />
+              <circle cx="4" cy="20" r="2" fill="currentColor" />
+              <circle cx="20" cy="4" r="2" fill="currentColor" />
+            </svg>
+          </button>
+
+          <button type="button" data-tool="fib" title="Fibonacci Retracement with 0.705 OTE (Click & Drag)"
+            class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1c222d] border border-transparent transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 5h18M3 10h18M3 15h18M3 20h18" stroke-linecap="round" />
+              <path d="M6 20L18 5" stroke="#00f5d4" stroke-width="1.6" />
+            </svg>
+          </button>
+
+          <button type="button" data-tool="zone" title="Order Block / FVG Rectangle Zone (Click & Drag)"
+            class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1c222d] border border-transparent transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="6" width="16" height="12" rx="2" />
+              <path d="M4 12h16" stroke-dasharray="3 2" />
+            </svg>
+          </button>
+
+          <button type="button" data-tool="ruler" title="Price & Pip Ruler (Click & Drag)"
+            class="tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1c222d] border border-transparent transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 16L16 4l4 4L8 20H4v-4z" stroke-linejoin="round" />
+              <path d="M13 7l2 2M10 10l2 2" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <div class="w-6 h-px bg-[#262e3d] my-1"></div>
+
+          <button type="button" id="clearDrawingsBtn" title="Clear Custom Drawings"
+            class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M8 6V4h8v2m-9 0v14a2 2 0 002 2h6a2 2 0 002-2V6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </aside>
+
+        <!-- Interactive Chart Canvas Wrapper -->
+        <div id="chartContainer" class="relative flex-1 w-full h-full bg-[#0d1117] select-none overflow-hidden">
+          <canvas id="tradingCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+          <!-- Top-Left Chart Watermark & Active SMC Legend -->
+          <div class="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+            <div class="flex items-center gap-2 bg-[#161b22]/85 backdrop-blur-sm border border-[#262e3d] rounded-lg px-2.5 py-1 text-xs">
+              <span id="chartPairLabel" class="font-bold text-white font-mono-num">XAUUSD</span>
+              <span id="chartTfLabel" class="px-1.5 py-0.5 rounded bg-[#1c222d] text-[#00f5d4] font-mono-num text-[11px] font-semibold">H1</span>
+              <span id="chartModeBadge" class="text-[11px] text-amber-300 font-medium">● WAIT — Incomplete 4-Stage Setup</span>
+            </div>
+            <div id="smcLegend" class="hidden sm:flex flex-wrap items-center gap-2 text-[11px] font-mono-num bg-[#161b22]/80 backdrop-blur-sm border border-[#262e3d]/80 rounded-lg px-2.5 py-1">
+              <span class="flex items-center gap-1 text-amber-300"><span class="w-3 border-t border-dashed border-amber-400"></span>PDH / PDL</span>
+              <span class="flex items-center gap-1 text-rose-300"><span class="w-2.5 h-2 rounded-sm bg-rose-500/40 border border-rose-400"></span>Order Block</span>
+              <span class="flex items-center gap-1 text-purple-300"><span class="w-2.5 h-2 rounded-sm bg-purple-500/30 border border-purple-400"></span>FVG</span>
+              <span class="flex items-center gap-1 text-[#00f5d4]"><span class="w-2.5 h-2 rounded-sm bg-[#00f5d4]/25 border border-[#00f5d4]"></span>0.705 OTE</span>
+            </div>
+          </div>
+
+          <!-- Scanning Status Badge (Shown during AI Scan) -->
+          <div id="scanningBadge" class="hidden pointer-events-none absolute top-3 right-20 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#161b22]/95 border border-[#00f5d4]/60 shadow-lg">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#00f5d4] animate-ping"></span>
+            <span class="text-xs font-semibold text-[#00f5d4] tracking-wide">AURORA AI: Verifying 4-stage SMC requirements...</span>
+          </div>
+
+          <!-- Bottom-Left Subtle Interaction Hint -->
+          <div id="toolHintBar" class="pointer-events-none absolute bottom-8 left-3 z-10 text-[11px] text-slate-400 bg-[#161b22]/80 border border-[#262e3d]/70 rounded-md px-2 py-0.5">
+            Drag to pan • Scroll to zoom • Complete all 4 stages to unlock trade entry
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: AI Co-Pilot Sidebar -->
+    <aside class="w-full lg:w-[32%] xl:w-[30%] bg-[#161b22] flex flex-col max-h-[860px] lg:max-h-screen shrink-0">
+
+      <!-- Top Header Strip with Active Section Title + Re-analyze -->
+      <div class="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#262e3d] bg-[#161b22]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="activeSectionTitle" class="text-xs sm:text-sm font-bold text-white truncate">Strategy &amp; Signal</span>
+          <span id="signalWinBadge" class="px-2 py-0.5 rounded-md text-[10px] font-mono-num font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0">
+            11/12 · WAIT
+          </span>
+        </div>
+
+        <button type="button" id="reanalyzeBtn" title="Scan Market & Evaluate 4 Stages"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#8b5cf6] bg-[#8b5cf6]/10 hover:bg-[#8b5cf6]/20 border border-[#8b5cf6]/30 transition cursor-pointer shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12a9 9 0 11-2.64-6.36M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Re-analyze</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Co-Pilot Content Area -->
+      <div id="copilotScrollBody" class="flex-1 overflow-y-auto p-3 space-y-3">
+
+        <!-- 4-STAGE GATE DIAGNOSTIC BANNER (Explains WHY Wait or WHY Entry is Valid) -->
+        <div id="gateDiagnosticCard" class="rounded-xl bg-[#0d1117] border border-amber-400/40 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="gateHeadline" class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <span>⏸</span>
+              <span>WAIT — Setup Incomplete (H1 Missing)</span>
+            </span>
+            <span id="gateProgressPill" class="text-[10px] font-mono-num px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">
+              3/4 Stages
+            </span>
+          </div>
+
+          <p id="gateReasonText" class="text-xs text-slate-300 leading-relaxed">
+            <strong>Why no trade:</strong> Your 4-stage top-down model requires all timeframes (H4 → H1 → M15 → M5) to align before entry. Entering while a timeframe is incomplete exposes the trade to unmitigated liquidity sweeps or reversals.
+          </p>
+
+          <!-- Missing Requirements Box (Hidden when all 4 stages are complete) -->
+          <div id="missingStagesList" class="space-y-1.5 pt-1 border-t border-[#262e3d]">
+            <!-- Populated dynamically with exact missing timeframe & rule -->
+          </div>
+        </div>
+
+        <!-- SIGNAL CARD (Hides Entry/Stop/Target boxes completely while in WAIT) -->
+        <div id="signalCard" class="rounded-xl bg-[#0d1117] border border-[#262e3d] p-3 space-y-3 shadow-inner">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="signalDirectionBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/40">
+                ⏸ WAIT
+              </span>
+              <span id="signalPairText" class="text-xs font-mono-num text-slate-400">XAUUSD · H1</span>
+            </div>
+            <span id="signalRrBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-mono-num font-semibold bg-[#8b5cf6]/15 text-[#c4b5fd] border border-[#8b5cf6]/30">
+              R:R 1:2.5
+            </span>
+          </div>
+
+          <!-- Clean WAIT Placeholder shown ONLY when setup is NOT complete -->
+          <div id="waitNoEntryPlaceholder" class="rounded-lg bg-[#161b22] border border-dashed border-amber-400/35 p-3 text-center space-y-1">
+            <div class="text-xs font-semibold text-amber-300">No Entry Box Active (Standing By)</div>
+            <div class="text-[11px] text-slate-400 leading-snug">
+              Entry, Stop Loss, and Target levels stay hidden until all 4 stages (H4 → H1 → M15 → M5) meet every requirement.
+            </div>
+          </div>
+
+          <!-- 3-Column Price Grid (Hidden during WAIT; shown ONLY when all 4 stages are valid) -->
+          <div id="validEntryGrid" class="hidden grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg bg-[#161b22] border border-[#262e3d] p-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">Entry (OB/FVG)</div>
+              <div id="sigEntryPrice" class="text-xs sm:text-sm font-mono-num font-bold text-white">3785.00</div>
+            </div>
+            <div class="rounded-lg bg-[#161b22] border border-[#ef4444]/30 p-2">
+              <div class="text-[10px] uppercase tracking-wider text-[#ef4444] mb-0.5">Stop (Swing)</div>
+              <div id="sigStopPrice" class="text-xs sm:text-sm font-mono-num font-bold text-[#ef4444]">3805.00</div>
+            </div>
+            <div class="rounded-lg bg-[#161b22] border border-[#10b981]/30 p-2">
+              <div class="text-[10px] uppercase tracking-wider text-[#10b981] mb-0.5">Target (2.5R)</div>
+              <div id="sigTargetPrice" class="text-xs sm:text-sm font-mono-num font-bold text-[#10b981]">3735.00</div>
+            </div>
+          </div>
+
+          <!-- Risk / Reward & Lot Calculator Strip (Hidden during WAIT) -->
+          <div id="validRiskStrip" class="hidden flex items-center justify-between text-[11px] font-mono-num text-slate-400 px-1">
+            <span>Risk: <strong id="sigRiskPts" class="text-rose-300">20.00 pts</strong></span>
+            <span>Reward: <strong id="sigRewardPts" class="text-emerald-300">50.00 pts</strong></span>
+            <label class="flex items-center gap-1">
+              <span>Lot:</span>
+              <input id="lotSizeInput" type="number" step="0.1" min="0.01" max="100" value="1.0"
+                class="w-14 bg-[#161b22] border border-[#262e3d] rounded px-1.5 py-0.5 text-white text-right focus:outline-none focus:border-[#00f5d4]" />
+            </label>
+          </div>
+
+          <!-- Execute Trade Button (Disabled in WAIT; Active when 4/4 Complete) -->
+          <button type="button" id="executeTradeBtn" disabled
+            class="w-full py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-amber-300 bg-[#1c222d] border border-amber-400/35 cursor-not-allowed transition">
+            WAIT — Complete Missing Stage (H1)
+          </button>
+        </div>
+
+        <!-- Tab View: STRATEGY & SIGNAL (Default) -->
+        <div id="tabView-strategy" class="copilot-panel space-y-3">
+          <!-- Multi-Timeframe Top-Down Matrix Summary -->
+          <div class="rounded-xl bg-[#0d1117] border border-[#262e3d] p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#00f5d4]"></span>
+                4-Stage Timeframe Status
+              </span>
+              <button type="button" id="openChecklistShortcut" class="text-[11px] font-mono-num text-[#00f5d4] hover:underline cursor-pointer">
+                Edit Rules →
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+              <div id="cardStageH4" class="p-2 rounded-lg bg-[#161b22] border border-[#10b981]/40">
+                <div class="flex items-center justify-between text-[10px] font-mono-num">
+                  <span class="text-slate-400">1. H4 — BIAS</span>
+                  <span id="badgeStageH4" class="text-emerald-400 font-bold">READY</span>
+                </div>
+                <div id="matrixH4" class="font-semibold text-slate-200 mt-0.5 truncate">Bearish · PDH/PDL Marked</div>
+              </div>
+              <div id="cardStageH1" class="p-2 rounded-lg bg-[#161b22] border border-amber-400/50">
+                <div class="flex items-center justify-between text-[10px] font-mono-num">
+                  <span class="text-slate-400">2. H1 — SETUP</span>
+                  <span id="badgeStageH1" class="text-amber-300 font-bold">WAIT</span>
+                </div>
+                <div id="matrixH1" class="font-semibold text-amber-200 mt-0.5 truncate">Missing OB &amp; FVG</div>
+              </div>
+              <div id="cardStageM15" class="p-2 rounded-lg bg-[#161b22] border border-[#10b981]/40">
+                <div class="flex items-center justify-between text-[10px] font-mono-num">
+                  <span class="text-slate-400">3. M15 — CONFIRM</span>
+                  <span id="badgeStageM15" class="text-emerald-400 font-bold">READY</span>
+                </div>
+                <div id="matrixM15" class="font-semibold text-slate-200 mt-0.5 truncate">0.705 OTE Retracement</div>
+              </div>
+              <div id="cardStageM5" class="p-2 rounded-lg bg-[#161b22] border border-[#10b981]/40">
+                <div class="flex items-center justify-between text-[10px] font-mono-num">
+                  <span class="text-slate-400">4. M5 — ENTRY</span>
+                  <span id="badgeStageM5" class="text-emerald-400 font-bold">READY</span>
+                </div>
+                <div id="matrixM5" class="font-semibold text-slate-200 mt-0.5 truncate">CHoCH + Swing SL</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Annotations Detected Section -->
+          <div class="rounded-xl bg-[#0d1117] border border-[#262e3d] p-2.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#8b5cf6]"></span>
+                Chart Structure Overlays
+              </span>
+              <span id="totalAnnotationsCount" class="text-[11px] font-mono-num text-slate-400">10 active</span>
+            </div>
+
+            <div id="annotationsGrid" class="grid grid-cols-5 gap-1.5 text-center">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div id="annotationDetailBox" class="hidden mt-2 p-2 rounded-lg bg-[#161b22] border border-[#262e3d] text-[11px] text-slate-300 leading-relaxed">
+              <!-- Expanded annotation detail -->
+            </div>
+          </div>
+
+          <!-- Market Analysis Summary -->
+          <div class="rounded-xl bg-[#0d1117] border border-[#262e3d] p-3 space-y-1.5">
+            <div class="text-xs font-semibold text-white flex items-center justify-between">
+              <span id="analysisBoxTitle">AURORA Wait Reason &amp; Context</span>
+              <span id="structureTag" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">Awaiting H1</span>
+            </div>
+            <p id="marketAnalysisText" class="text-xs text-slate-300 leading-relaxed">
+              Standing by: H4, M15, and M5 conditions are checked, but <strong>H1 Setup</strong> is still missing <em>Mark the Order Block (OB) and FVG</em>. AURORA blocks trade execution until all 4 stages are confirmed.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tab View: CHECKLIST (4-STAGE TOP-DOWN STRATEGY) -->
+        <div id="tabView-checklist" class="copilot-panel hidden space-y-2.5">
+          <div class="rounded-xl bg-[#0d1117] border border-[#262e3d] p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-white">4-Stage Top-Down SMC Checklist</div>
+                <div class="text-[11px] text-slate-400">Uncheck any item to simulate an incomplete timeframe</div>
+              </div>
+              <span id="checklistScoreBadge" class="text-xs font-mono-num font-bold px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/40 shrink-0">
+                11/12 Verified
+              </span>
+            </div>
+
+            <!-- Quick Preset Buttons to Test Complete vs Incomplete Timeframes -->
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              <button type="button" id="presetCompleteAllBtn"
+                class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#10b981]/15 hover:bg-[#10b981]/25 text-[#10b981] border border-[#10b981]/40 transition cursor-pointer">
+                ✓ Mark All Complete (4/4)
+              </button>
+              <button type="button" id="presetMissingH1Btn"
+                class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/40 transition cursor-pointer">
+                ⏸ Simulate Incomplete H1
+              </button>
+              <button type="button" id="presetClearAllBtn"
+                class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#1c222d] hover:bg-[#252e3d] text-slate-300 border border-[#262e3d] transition cursor-pointer">
+                Reset All (WAIT)
+              </button>
+            </div>
+
+            <div id="strategyChecklistContainer" class="space-y-2.5">
+              <!-- Rendered dynamically with all 4 stages and 12 criteria -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab View: AI CHAT -->
+        <div id="tabView-chat" class="copilot-panel hidden space-y-2.5">
+          <div id="chatMessages" class="space-y-2.5">
+            <div class="rounded-xl bg-[#1c222d]/80 border border-[#262e3d] p-2.5 text-xs text-slate-200 leading-relaxed">
+              <div class="text-[10px] font-semibold text-[#00f5d4] mb-1">AURORA AI</div>
+              Top-down evaluation active on <span id="chatIntroPair" class="font-mono-num font-semibold text-white">XAUUSD (H1)</span>. Ask why AURORA is in <strong>WAIT</strong>, which timeframe is missing requirements, or check your 4-stage entry setup.
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab View: TRADE -->
+        <div id="tabView-trade" class="copilot-panel hidden space-y-2.5">
+          <div class="rounded-xl bg-[#0d1117] border border-[#262e3d] p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">AURORA Simulated Execution Log</span>
+              <span id="tradeCountLabel" class="text-[11px] font-mono-num text-slate-400">0 orders</span>
+            </div>
+            <div id="tradeLogList" class="space-y-2 text-xs">
+              <div class="text-slate-400 text-xs py-3 text-center border border-dashed border-[#262e3d] rounded-lg">
+                No simulated trades executed yet. Complete all 4 stages to unlock trade execution.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick Prompt Chips + Bottom Chat Input -->
+      <div class="border-t border-[#262e3d] bg-[#161b22] p-2.5 space-y-2">
+        <div class="flex flex-wrap gap-1.5" id="quickPromptChips">
+          <button type="button" data-prompt="Why is AURORA waiting?"
+            class="chip-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1c222d] hover:bg-[#252e3d] text-slate-200 border border-[#262e3d] hover:border-[#00f5d4]/50 transition cursor-pointer">
+            Why is AURORA waiting?
+          </button>
+          <button type="button" data-prompt="Which timeframe is missing?"
+            class="chip-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1c222d] hover:bg-[#252e3d] text-slate-200 border border-[#262e3d] hover:border-[#00f5d4]/50 transition cursor-pointer">
+            Which timeframe is missing?
+          </button>
+          <button type="button" data-prompt="Verify 0.705 OTE"
+            class="chip-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1c222d] hover:bg-[#252e3d] text-slate-200 border border-[#262e3d] hover:border-[#00f5d4]/50 transition cursor-pointer">
+            Verify 0.705 OTE
+          </button>
+          <button type="button" data-prompt="Show Entry & SL Reason"
+            class="chip-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1c222d] hover:bg-[#252e3d] text-slate-200 border border-[#262e3d] hover:border-[#00f5d4]/50 transition cursor-pointer">
+            Show Entry &amp; SL Reason
+          </button>
+        </div>
+
+        <form id="chatForm" class="flex items-center gap-2">
+          <input id="chatInput" type="text" placeholder="Ask why AURORA is waiting or check H4/H1/M15/M5..."
+            class="flex-1 bg-[#0d1117] text-white placeholder-slate-500 text-xs sm:text-sm rounded-lg px-3 py-2 border border-[#262e3d] focus:outline-none focus:border-[#00f5d4] transition" />
+          <button type="submit" aria-label="Send Message"
+            class="px-3 py-2 rounded-lg bg-gradient-to-r from-[#00f5d4] to-[#8b5cf6] hover:brightness-110 text-[#0d1117] font-bold text-xs sm:text-sm transition cursor-pointer shrink-0">
+            Send
+          </button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Order & Gate Notification Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <script>
+    /**
+     * AURORA AI — Multi-Timeframe SMC Strategy & Chart Studio
+     * Enforces strict 4-Stage Top-Down SMC Gating:
+     * 1. H4 – Bias (Bullish/Bearish, Major Liquidity, PDH & PDL)
+     * 2. H1 – Setup (Liquidity Sweep, MSS, Strong Displacement, Order Block & FVG)
+     * 3. M15 – Confirmation (Price returning to OB/FVG, 0.705 OTE Fibonacci, Entry Confirmation)
+     * 4. M5 – Entry (CHoCH or MSS, Enter at FVG/OB, Stop Loss beyond recent swing high/low)
+     */
+    (function () {
+      'use strict';
+
+      const ASSET_CONFIG = {
+        XAUUSD: {
+          symbol: 'XAUUSD',
+          name: 'Gold Ounce vs US Dollar',
+          basePrice: 3772.0,
+          volatility: 8.5,
+          decimals: 2,
+          pipValuePerLot: 10.0,
+          unitLabel: 'pts',
+          defaultSetup: {
+            direction: 'SHORT',
+            entry: 3785.00,
+            stop: 3805.00,
+            target: 3735.00,
+            rr: '1:2.5',
+            pdh: 3802.50,
+            pdl: 3742.00,
+            sweepLevel: 3803.20,
+            mssLevel: 3776.00,
+            oteLevel: 3785.00,
+            fibHigh: 3803.20,
+            fibLow: 3760.00,
+            obZone: { top: 3794.00, bottom: 3784.00 },
+            fvgZone: { top: 3785.50, bottom: 3778.00 },
+            structureTag: '4/4 Stages Verified',
+            summary:
+              'All 4 stages verified: (1) H4 bearish bias below PDH 3802.50; (2) H1 liquidity sweep at 3803.20 + displacement MSS with OB & FVG; (3) M15 pullback into 0.705 OTE at 3785.00; (4) M5 CHoCH entry with Stop Loss beyond swing high 3805.00 targeting 3735.00.'
+          }
+        },
+        EURUSD: {
+          symbol: 'EURUSD',
+          name: 'Euro vs US Dollar',
+          basePrice: 1.08420,
+          volatility: 0.0024,
+          decimals: 5,
+          pipValuePerLot: 10.0,
+          unitLabel: 'pips',
+          defaultSetup: {
+            direction: 'LONG',
+            entry: 1.08250,
+            stop: 1.08050,
+            target: 1.08750,
+            rr: '1:2.5',
+            pdh: 1.08720,
+            pdl: 1.08080,
+            sweepLevel: 1.08065,
+            mssLevel: 1.08340,
+            oteLevel: 1.08250,
+            fibHigh: 1.08520,
+            fibLow: 1.08065,
+            obZone: { top: 1.08265, bottom: 1.08160 },
+            fvgZone: { top: 1.08310, bottom: 1.08235 },
+            structureTag: '4/4 Stages Verified',
+            summary:
+              'All 4 stages verified: (1) H4 bullish bias above PDL 1.08080; (2) H1 sell-side liquidity sweep at 1.08065 + displacement MSS with OB & FVG; (3) M15 retracement into 0.705 OTE at 1.08250; (4) M5 CHoCH entry with Stop Loss below swing low 1.08050 targeting 1.08750.'
+          }
+        },
+        GBPUSD: {
+          symbol: 'GBPUSD',
+          name: 'British Pound vs USD',
+          basePrice: 1.29450,
+          volatility: 0.0028,
+          decimals: 5,
+          pipValuePerLot: 10.0,
+          unitLabel: 'pips',
+          defaultSetup: {
+            direction: 'SHORT',
+            entry: 1.29620,
+            stop: 1.29840,
+            target: 1.29070,
+            rr: '1:2.5',
+            pdh: 1.29810,
+            pdl: 1.29100,
+            sweepLevel: 1.29825,
+            mssLevel: 1.29510,
+            oteLevel: 1.29620,
+            fibHigh: 1.29825,
+            fibLow: 1.29330,
+            obZone: { top: 1.29720, bottom: 1.29600 },
+            fvgZone: { top: 1.29640, bottom: 1.29550 },
+            structureTag: '4/4 Stages Verified',
+            summary:
+              'All 4 stages verified: (1) H4 bearish bias after PDH sweep at 1.29810; (2) H1 displacement MSS below 1.29510 with OB & FVG; (3) M15 tap of 0.705 OTE at 1.29620; (4) M5 CHoCH entry with Stop Loss above swing high 1.29840 targeting 1.29070.'
+          }
+        },
+        NAS100: {
+          symbol: 'NAS100',
+          name: 'US Tech 100 Index',
+          basePrice: 21420.0,
+          volatility: 65.0,
+          decimals: 1,
+          pipValuePerLot: 1.0,
+          unitLabel: 'pts',
+          defaultSetup: {
+            direction: 'LONG',
+            entry: 21360.0,
+            stop: 21290.0,
+            target: 21535.0,
+            rr: '1:2.5',
+            pdh: 21520.0,
+            pdl: 21300.0,
+            sweepLevel: 21294.0,
+            mssLevel: 21395.0,
+            oteLevel: 21360.0,
+            fibHigh: 21455.0,
+            fibLow: 21294.0,
+            obZone: { top: 21368.0, bottom: 21330.0 },
+            fvgZone: { top: 21382.0, bottom: 21352.0 },
+            structureTag: '4/4 Stages Verified',
+            summary:
+              'All 4 stages verified: (1) H4 bullish trend after PDL sweep at 21300.0; (2) H1 displacement MSS with clean demand OB & FVG; (3) M15 pullback into 0.705 OTE at 21360.0; (4) M5 CHoCH trigger with Stop Loss beneath swing low 21290.0 targeting 21535.0.'
+          }
+        }
+      };
+
+      const TIMEFRAME_FACTORS = {
+        M5: 0.38,
+        M15: 0.62,
+        H1: 1.0,
+        H4: 1.5,
+        D1: 2.15
+      };
+
+      const SECTION_TITLES = {
+        strategy: 'Strategy & Signal',
+        checklist: 'Checklist (4-Stages)',
+        chat: 'AI Chat',
+        trade: 'Trade'
+      };
+
+      function createChecklist(preset = 'missingH1') {
+        const allTrue = preset === 'complete';
+        return [
+          {
+            step: '1. H4 – Bias',
+            tf: 'H4',
+            color: 'text-amber-300',
+            borderColor: 'border-amber-400/30',
+            items: [
+              { id: 'h4_1', label: 'Is the market bullish or bearish?', checked: preset !== 'none' },
+              { id: 'h4_2', label: 'Where are the major liquidity levels?', checked: preset !== 'none' },
+              { id: 'h4_3', label: "Mark the previous day's high and low (PDH / PDL).", checked: preset !== 'none' }
+            ]
+          },
+          {
+            step: '2. H1 – Setup',
+            tf: 'H1',
+            color: 'text-purple-300',
+            borderColor: 'border-purple-400/30',
+            items: [
+              { id: 'h1_1', label: 'Has liquidity been swept?', checked: preset !== 'none' },
+              { id: 'h1_2', label: 'Has there been an MSS (Market Structure Shift)?', checked: preset !== 'none' },
+              { id: 'h1_3', label: 'Is there a strong displacement?', checked: preset !== 'none' },
+              { id: 'h1_4', label: 'Mark the Order Block (OB) and FVG.', checked: allTrue }
+            ]
+          },
+          {
+            step: '3. M15 – Confirmation',
+            tf: 'M15',
+            color: 'text-[#00f5d4]',
+            borderColor: 'border-[#00f5d4]/30',
+            items: [
+              { id: 'm15_1', label: 'Is price returning to the Order Block or FVG?', checked: preset !== 'none' },
+              { id: 'm15_2', label: 'Is it in the OTE zone (around 0.705 Fibonacci)?', checked: preset !== 'none' },
+              { id: 'm15_3', label: 'Is there confirmation to enter?', checked: preset !== 'none' }
+            ]
+          },
+          {
+            step: '4. M5 – Entry',
+            tf: 'M5',
+            color: 'text-emerald-300',
+            borderColor: 'border-emerald-400/30',
+            items: [
+              { id: 'm5_1', label: 'Wait for CHoCH or MSS', checked: preset !== 'none' },
+              { id: 'm5_2', label: 'Enter at the FVG or Order Block.', checked: preset !== 'none' },
+              { id: 'm5_3', label: 'Place Stop Loss beyond the recent swing high/low.', checked: preset !== 'none' }
+            ]
+          }
+        ];
+      }
+
+      const appState = {
+        asset: 'XAUUSD',
+        timeframe: 'H1',
+        activeTool: 'crosshair',
+        activeTab: 'strategy',
+        candles: [],
+        bid: 3768.20,
+        ask: 3768.65,
+        signal: { ...ASSET_CONFIG.XAUUSD.defaultSetup },
+        checklist: createChecklist('missingH1'),
+        showOverlays: true,
+        isScanning: false,
+        scanProgress: 0,
+        scanStartTime: 0,
+        scanDuration: 1850,
+        visibleCount: 72,
+        scrollOffset: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragStartScroll: 0,
+        drawings: [],
+        draftDrawing: null,
+        hoverX: null,
+        hoverY: null,
+        selectedAnnotationCat: null,
+        executedTrades: []
+      };
+
+      const canvas = document.getElementById('tradingCanvas');
+      const ctx = canvas.getContext('2d');
+      const chartContainer = document.getElementById('chartContainer');
+      const assetSelect = document.getElementById('assetSelect');
+      const tfButtons = document.querySelectorAll('.tf-btn');
+      const toolButtons = document.querySelectorAll('.tool-btn');
+      const analyzeChartBtn = document.getElementById('analyzeChartBtn');
+      const reanalyzeBtn = document.getElementById('reanalyzeBtn');
+      const resetViewBtn = document.getElementById('resetViewBtn');
+      const clearDrawingsBtn = document.getElementById('clearDrawingsBtn');
+      const scanningBadge = document.getElementById('scanningBadge');
+      const toolHintBar = document.getElementById('toolHintBar');
+      const executeTradeBtn = document.getElementById('executeTradeBtn');
+      const lotSizeInput = document.getElementById('lotSizeInput');
+      const chatForm = document.getElementById('chatForm');
+      const chatInput = document.getElementById('chatInput');
+      const chatMessages = document.getElementById('chatMessages');
+      const annotationsGrid = document.getElementById('annotationsGrid');
+      const annotationDetailBox = document.getElementById('annotationDetailBox');
+      const strategyChecklistContainer = document.getElementById('strategyChecklistContainer');
+      const toastContainer = document.getElementById('toastContainer');
+
+      function fmtPrice(val) {
+        const cfg = ASSET_CONFIG[appState.asset];
+        return Number(val).toFixed(cfg.decimals);
+      }
+
+      function evaluateFourStages() {
+        let totalItems = 0;
+        let checkedItems = 0;
+        let completedStages = 0;
+        const stageStatuses = [];
+        const incompleteStages = [];
+
+        for (const group of appState.checklist) {
+          const groupTotal = group.items.length;
+          const groupChecked = group.items.filter((i) => i.checked).length;
+          const missingItems = group.items.filter((i) => !i.checked).map((i) => i.label);
+          const isStageComplete = groupChecked === groupTotal;
+
+          totalItems += groupTotal;
+          checkedItems += groupChecked;
+          if (isStageComplete) {
+            completedStages++;
+          } else {
+            incompleteStages.push({
+              tf: group.tf,
+              step: group.step,
+              checked: groupChecked,
+              total: groupTotal,
+              missingItems
+            });
+          }
+
+          stageStatuses.push({
+            tf: group.tf,
+            step: group.step,
+            isComplete: isStageComplete,
+            checked: groupChecked,
+            total: groupTotal,
+            missingItems
+          });
+        }
+
+        const isSetupValid = completedStages === appState.checklist.length;
+        const pct = Math.round((checkedItems / (totalItems || 1)) * 100);
+
+        return {
+          isSetupValid,
+          completedStages,
+          totalStages: appState.checklist.length,
+          checkedItems,
+          totalItems,
+          pct,
+          stageStatuses,
+          incompleteStages
+        };
+      }
+
+      function showToast(title, message, variant = 'info') {
+        const colors = {
+          info: 'border-[#00f5d4]/50 bg-[#161b22] text-white',
+          success: 'border-[#10b981]/60 bg-[#161b22] text-white',
+          short: 'border-[#ef4444]/60 bg-[#161b22] text-white',
+          warn: 'border-amber-400/60 bg-[#161b22] text-white'
+        };
+        const badgeColors = {
+          info: 'text-[#00f5d4]',
+          success: 'text-[#10b981]',
+          short: 'text-[#ef4444]',
+          warn: 'text-amber-300'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `toast-anim pointer-events-auto rounded-xl border ${colors[variant] || colors.info} p-3 shadow-2xl backdrop-blur-md`;
+        toast.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold ${badgeColors[variant] || badgeColors.info}">${title}</div>
+              <div class="text-xs text-slate-300 mt-0.5 leading-snug">${message}</div>
+            </div>
+            <button type="button" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" aria-label="Close toast">✕</button>
+          </div>
+        `;
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          if (toast.parentElement) {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.2s ease';
+            setTimeout(() => toast.remove(), 220);
+          }
+        }, 4200);
+      }
+
+      function generateCandles(assetKey, tfKey, seedShift = 0) {
+        const cfg = ASSET_CONFIG[assetKey];
+        const tfMult = TIMEFRAME_FACTORS[tfKey] || 1;
+        const stepVol = cfg.volatility * 0.22 * tfMult;
+        const totalBars = 140;
+        const list = [];
+
+        const isShort = appState.signal.direction === 'SHORT';
+        let price = cfg.basePrice + (cfg.volatility * 1.35 * (isShort ? 1 : -1)) + seedShift * stepVol * 2.5;
+        const now = Date.now();
+        const tfMsMap = {
+          M5: 300000,
+          M15: 900000,
+          H1: 3600000,
+          H4: 14400000,
+          D1: 86400000
+        };
+        const intervalMs = tfMsMap[tfKey] || 3600000;
+
+        for (let i = 0; i < totalBars; i++) {
+          const wave = Math.sin(i * 0.14 + seedShift) * stepVol * 2.1;
+          const trendBias = isShort ? -stepVol * 0.15 : stepVol * 0.15;
+          let delta = trendBias + wave * 0.24 + (Math.random() - 0.49) * stepVol * 1.55;
+
+          if (i > totalBars - 20) {
+            delta += (appState.signal.entry - price) * 0.085;
+          }
+
+          const open = price;
+          const close = open + delta;
+          const wickRange = Math.abs(delta) + Math.random() * stepVol * 0.85;
+          const high = Math.max(open, close) + wickRange * (0.35 + Math.random() * 0.5);
+          const low = Math.min(open, close) - wickRange * (0.35 + Math.random() * 0.5);
+
+          list.push({
+            index: i,
+            time: new Date(now - (totalBars - 1 - i) * intervalMs),
+            open,
+            high,
+            low,
+            close
+          });
+
+          price = close;
+        }
+
+        const lastClose = list[list.length - 1].close;
+        const spread = assetKey === 'XAUUSD' ? 0.45 : assetKey === 'NAS100' ? 1.5 : 0.00018;
+        appState.bid = Number((lastClose - spread * 0.4).toFixed(cfg.decimals));
+        appState.ask = Number((lastClose + spread * 0.6).toFixed(cfg.decimals));
+
+        return list;
+      }
+
+      function buildSignalSetup(assetKey, tfKey, randomize = false) {
+        const cfg = ASSET_CONFIG[assetKey];
+        const base = JSON.parse(JSON.stringify(cfg.defaultSetup));
+        if (!randomize) return base;
+
+        const tfMult = TIMEFRAME_FACTORS[tfKey] || 1;
+        const lastClose = appState.candles.length ? appState.candles[appState.candles.length - 1].close : cfg.basePrice;
+        const goShort = Math.random() > 0.45;
+        const baseRisk = assetKey === 'XAUUSD' ? 20.0 : assetKey === 'NAS100' ? 70.0 : 0.0020;
+        const riskSpan = baseRisk * Math.max(0.75, Math.min(1.45, tfMult));
+        const rewardSpan = riskSpan * 2.5;
+
+        const entry = Number((lastClose + (goShort ? riskSpan * 0.42 : -riskSpan * 0.42)).toFixed(cfg.decimals));
+        const stop = Number((goShort ? entry + riskSpan : entry - riskSpan).toFixed(cfg.decimals));
+        const target = Number((goShort ? entry - rewardSpan : entry + rewardSpan).toFixed(cfg.decimals));
+        const sweepLevel = Number((goShort ? stop - riskSpan * 0.08 : stop + riskSpan * 0.08).toFixed(cfg.decimals));
+        const mssLevel = Number((goShort ? entry - riskSpan * 0.45 : entry + riskSpan * 0.45).toFixed(cfg.decimals));
+
+        return {
+          direction: goShort ? 'SHORT' : 'LONG',
+          entry,
+          stop,
+          target,
+          rr: '1:2.5',
+          pdh: Number((Math.max(entry, stop, target) + riskSpan * 0.15).toFixed(cfg.decimals)),
+          pdl: Number((Math.min(entry, stop, target) - riskSpan * 0.15).toFixed(cfg.decimals)),
+          sweepLevel,
+          mssLevel,
+          oteLevel: entry,
+          fibHigh: goShort ? sweepLevel : Number((entry + riskSpan * 1.4).toFixed(cfg.decimals)),
+          fibLow: goShort ? Number((entry - riskSpan * 1.4).toFixed(cfg.decimals)) : sweepLevel,
+          obZone: {
+            top: Number((entry + riskSpan * 0.35).toFixed(cfg.decimals)),
+            bottom: Number((entry - riskSpan * 0.1).toFixed(cfg.decimals))
+          },
+          fvgZone: {
+            top: Number((entry + riskSpan * 0.1).toFixed(cfg.decimals)),
+            bottom: Number((entry - riskSpan * 0.3).toFixed(cfg.decimals))
+          },
+          structureTag: '4/4 Stages Verified',
+          summary: goShort
+            ? `All 4 stages verified: (1) H4 bearish bias below PDH; (2) H1 liquidity sweep at ${fmtPrice(sweepLevel)} + MSS (${fmtPrice(mssLevel)}) with OB & FVG; (3) M15 retracement into 0.705 OTE near ${fmtPrice(entry)}; (4) M5 CHoCH entry with Stop Loss beyond swing high ${fmtPrice(stop)} targeting ${fmtPrice(target)}.`
+            : `All 4 stages verified: (1) H4 bullish bias above PDL; (2) H1 liquidity sweep at ${fmtPrice(sweepLevel)} + MSS (${fmtPrice(mssLevel)}) with OB & FVG; (3) M15 retracement into 0.705 OTE near ${fmtPrice(entry)}; (4) M5 CHoCH entry with Stop Loss below swing low ${fmtPrice(stop)} targeting ${fmtPrice(target)}.`
+        };
+      }
+
+      function renderChecklist() {
+        const evalData = evaluateFourStages();
+        const scoreBadge = document.getElementById('checklistScoreBadge');
+        if (scoreBadge) {
+          scoreBadge.textContent = `${evalData.checkedItems}/${evalData.totalItems} Verified`;
+          scoreBadge.className = evalData.isSetupValid
+            ? 'text-xs font-mono-num font-bold px-2 py-1 rounded-lg bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/40 shrink-0'
+            : 'text-xs font-mono-num font-bold px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/40 shrink-0';
+        }
+
+        const sideChkBadge = document.getElementById('sideChecklistBadge');
+        if (sideChkBadge) {
+          sideChkBadge.textContent = `${evalData.checkedItems}/${evalData.totalItems}`;
+          sideChkBadge.className = evalData.isSetupValid
+            ? 'hidden md:inline-flex text-[10px] font-mono-num px-1.5 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
+            : 'hidden md:inline-flex text-[10px] font-mono-num px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30';
+        }
+
+        const sideGateState = document.getElementById('sideGateState');
+        if (sideGateState) {
+          sideGateState.textContent = evalData.isSetupValid ? 'READY' : 'WAIT';
+          sideGateState.className = evalData.isSetupValid ? 'font-bold text-[#10b981]' : 'font-bold text-amber-300';
+        }
+
+        strategyChecklistContainer.innerHTML = appState.checklist
+          .map((group, gIdx) => {
+            const doneCount = group.items.filter((i) => i.checked).length;
+            const stageOk = doneCount === group.items.length;
+            return `
+              <div class="rounded-xl bg-[#161b22] border ${stageOk ? 'border-[#10b981]/40' : 'border-amber-400/45'} p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold ${group.color}">${group.step}</span>
+                  <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded ${
+                    stageOk
+                      ? 'bg-[#10b981]/15 text-emerald-300 border border-[#10b981]/30'
+                      : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
+                  }">${stageOk ? 'COMPLETE' : `WAIT (${doneCount}/${group.items.length})`}</span>
+                </div>
+                <div class="space-y-1">
+                  ${group.items
+                    .map(
+                      (item, iIdx) => `
+                    <label data-g="${gIdx}" data-i="${iIdx}"
+                      class="chk-row flex items-start gap-2 p-1.5 rounded-lg hover:bg-[#1c222d] transition cursor-pointer select-none">
+                      <input type="checkbox" ${item.checked ? 'checked' : ''}
+                        class="mt-0.5 rounded border-[#262e3d] bg-[#0d1117] text-[#00f5d4] focus:ring-0 cursor-pointer" />
+                      <span class="text-xs leading-snug ${item.checked ? 'text-slate-200' : 'text-amber-200 font-medium'}">${item.label}</span>
+                    </label>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        strategyChecklistContainer.querySelectorAll('.chk-row input[type="checkbox"]').forEach((cb) => {
+          cb.addEventListener('change', (e) => {
+            const row = e.target.closest('.chk-row');
+            const gIdx = Number(row.dataset.g);
+            const iIdx = Number(row.dataset.i);
+            appState.checklist[gIdx].items[iIdx].checked = e.target.checked;
+            syncUI();
+          });
+        });
+      }
+
+      function syncUI() {
+        const cfg = ASSET_CONFIG[appState.asset];
+        const sig = appState.signal;
+        const isShort = sig.direction === 'SHORT';
+        const evalData = evaluateFourStages();
+
+        document.getElementById('chartPairLabel').textContent = cfg.symbol;
+        document.getElementById('chartTfLabel').textContent = appState.timeframe;
+        document.getElementById('bidPriceDisplay').textContent = fmtPrice(appState.bid);
+        document.getElementById('askPriceDisplay').textContent = fmtPrice(appState.ask);
+        document.getElementById('chatIntroPair').textContent = `${cfg.symbol} (${appState.timeframe})`;
+
+        tfButtons.forEach((btn) => {
+          const active = btn.dataset.tf === appState.timeframe;
+          btn.className = active
+            ? 'tf-btn px-2 py-1 text-xs font-mono-num rounded-md bg-[#1c222d] text-[#00f5d4] font-semibold transition cursor-pointer'
+            : 'tf-btn px-2 py-1 text-xs font-mono-num rounded-md text-slate-400 hover:text-white transition cursor-pointer';
+        });
+
+        const modeBadge = document.getElementById('chartModeBadge');
+        if (evalData.isSetupValid) {
+          modeBadge.textContent = `● VALID 4/4 SETUP — ${sig.direction} READY`;
+          modeBadge.className = 'text-[11px] text-emerald-400 font-medium';
+        } else {
+          const missingTfs = evalData.incompleteStages.map((s) => s.tf).join(', ');
+          modeBadge.textContent = `● WAIT — Incomplete (${missingTfs})`;
+          modeBadge.className = 'text-[11px] text-amber-300 font-medium';
+        }
+
+        const winBadge = document.getElementById('signalWinBadge');
+        winBadge.textContent = evalData.isSetupValid
+          ? `${evalData.checkedItems}/${evalData.totalItems} · VALID`
+          : `${evalData.checkedItems}/${evalData.totalItems} · WAIT`;
+        winBadge.className = evalData.isSetupValid
+          ? 'px-2 py-0.5 rounded-md text-[10px] font-mono-num font-semibold bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 shrink-0'
+          : 'px-2 py-0.5 rounded-md text-[10px] font-mono-num font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0';
+
+        // Update 4-Stage Diagnostic Card
+        const gateCard = document.getElementById('gateDiagnosticCard');
+        const gateHeadline = document.getElementById('gateHeadline');
+        const gateProgressPill = document.getElementById('gateProgressPill');
+        const gateReasonText = document.getElementById('gateReasonText');
+        const missingStagesList = document.getElementById('missingStagesList');
+
+        gateProgressPill.textContent = `${evalData.completedStages}/${evalData.totalStages} Stages`;
+
+        if (evalData.isSetupValid) {
+          gateCard.className = 'rounded-xl bg-[#0d1117] border border-[#10b981]/45 p-3 space-y-2';
+          gateHeadline.className = 'text-xs font-bold text-[#10b981] flex items-center gap-1.5';
+          gateHeadline.innerHTML = `<span>✓</span><span>4/4 STAGES COMPLETE — ${sig.direction} SETUP VALID</span>`;
+          gateProgressPill.className = 'text-[10px] font-mono-num px-2 py-0.5 rounded bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30';
+          gateReasonText.innerHTML = `<strong>Reason for ${sig.direction} entry:</strong> H4 bias, H1 liquidity sweep + MSS + OB/FVG, M15 0.705 OTE retracement, and M5 CHoCH confirmation are all verified. Stop Loss is placed beyond recent swing ${isShort ? 'high' : 'low'} at <span class="font-mono-num text-white">${fmtPrice(sig.stop)}</span>.`;
+          missingStagesList.classList.add('hidden');
+          missingStagesList.innerHTML = '';
+        } else {
+          const missingTfs = evalData.incompleteStages.map((s) => s.tf).join(', ');
+          gateCard.className = 'rounded-xl bg-[#0d1117] border border-amber-400/45 p-3 space-y-2';
+          gateHeadline.className = 'text-xs font-bold text-amber-300 flex items-center gap-1.5';
+          gateHeadline.innerHTML = `<span>⏸</span><span>WAIT — Incomplete (${missingTfs})</span>`;
+          gateProgressPill.className = 'text-[10px] font-mono-num px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30';
+          gateReasonText.innerHTML = `<strong>Reason for WAIT:</strong> No trade is taken because <strong>${missingTfs}</strong> ${evalData.incompleteStages.length === 1 ? 'has' : 'have'} unmet requirements. Entering before all 4 timeframes align risks fakeouts or reversals.`;
+
+          missingStagesList.classList.remove('hidden');
+          missingStagesList.innerHTML = `
+            <div class="text-[10px] font-mono-num uppercase tracking-wider text-amber-300/90 mb-1">Incomplete Timeframes &amp; Missing Requirements</div>
+            ${evalData.incompleteStages
+              .map(
+                (st) => `
+              <div class="rounded-lg bg-[#161b22] border border-amber-400/25 p-2 space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-amber-300">${st.step}</span>
+                  <span class="font-mono-num text-[10px] text-slate-400">${st.checked}/${st.total} done</span>
+                </div>
+                <ul class="list-disc list-inside text-[11px] text-slate-300 space-y-0.5">
+                  ${st.missingItems.map((m) => `<li>Missing: <span class="text-amber-200">${m}</span></li>`).join('')}
+                </ul>
+              </div>
+            `
+              )
+              .join('')}
+          `;
+        }
+
+        // Update Signal Card & Entry Boxes (Hidden during WAIT)
+        const dirBadge = document.getElementById('signalDirectionBadge');
+        const rrBadge = document.getElementById('signalRrBadge');
+        const waitPlaceholder = document.getElementById('waitNoEntryPlaceholder');
+        const validEntryGrid = document.getElementById('validEntryGrid');
+        const validRiskStrip = document.getElementById('validRiskStrip');
+
+        document.getElementById('signalPairText').textContent = `${cfg.symbol} · ${appState.timeframe}`;
+
+        if (evalData.isSetupValid) {
+          dirBadge.textContent = isShort ? '▼ SHORT' : '▲ LONG';
+          dirBadge.className = isShort
+            ? 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-[#ef4444]/15 text-[#ef4444] border border-[#ef4444]/40'
+            : 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/40';
+
+          rrBadge.classList.remove('hidden');
+          waitPlaceholder.classList.add('hidden');
+          validEntryGrid.classList.remove('hidden');
+          validRiskStrip.classList.remove('hidden');
+
+          document.getElementById('sigEntryPrice').textContent = fmtPrice(sig.entry);
+          document.getElementById('sigStopPrice').textContent = fmtPrice(sig.stop);
+          document.getElementById('sigTargetPrice').textContent = fmtPrice(sig.target);
+
+          const riskDiff = Math.abs(sig.entry - sig.stop);
+          const rewardDiff = Math.abs(sig.target - sig.entry);
+          const displayRisk =
+            appState.asset === 'XAUUSD'
+              ? riskDiff.toFixed(2)
+              : appState.asset === 'NAS100'
+              ? riskDiff.toFixed(1)
+              : Math.round(riskDiff * 10000);
+          const displayReward =
+            appState.asset === 'XAUUSD'
+              ? rewardDiff.toFixed(2)
+              : appState.asset === 'NAS100'
+              ? rewardDiff.toFixed(1)
+              : Math.round(rewardDiff * 10000);
+
+          document.getElementById('sigRiskPts').textContent = `${displayRisk} ${cfg.unitLabel}`;
+          document.getElementById('sigRewardPts').textContent = `${displayReward} ${cfg.unitLabel}`;
+
+          executeTradeBtn.disabled = false;
+          executeTradeBtn.textContent = isShort ? 'Execute Short Trade' : 'Execute Long Trade';
+          executeTradeBtn.className = isShort
+            ? 'w-full py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-[#ef4444] to-[#dc2626] hover:brightness-110 active:scale-[0.99] transition cursor-pointer shadow-md'
+            : 'w-full py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-[#0d1117] bg-gradient-to-r from-[#10b981] to-[#00f5d4] hover:brightness-110 active:scale-[0.99] transition cursor-pointer shadow-md';
+        } else {
+          dirBadge.textContent = '⏸ WAIT';
+          dirBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/40';
+
+          rrBadge.classList.add('hidden');
+          waitPlaceholder.classList.remove('hidden');
+          validEntryGrid.classList.add('hidden');
+          validRiskStrip.classList.add('hidden');
+
+          const missingTfs = evalData.incompleteStages.map((s) => s.tf).join(', ');
+          executeTradeBtn.disabled = true;
+          executeTradeBtn.textContent = `WAIT — Incomplete (${missingTfs})`;
+          executeTradeBtn.className = 'w-full py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-amber-300 bg-[#1c222d] border border-amber-400/35 cursor-not-allowed transition';
+        }
+
+        // Update 4-Stage Cards
+        const stageMap = [
+          { tf: 'H4', cardId: 'cardStageH4', badgeId: 'badgeStageH4', textId: 'matrixH4', readyText: `${isShort ? 'Bearish' : 'Bullish'} · PDH ${fmtPrice(sig.pdh)}` },
+          { tf: 'H1', cardId: 'cardStageH1', badgeId: 'badgeStageH1', textId: 'matrixH1', readyText: `Sweep ${fmtPrice(sig.sweepLevel)} + MSS` },
+          { tf: 'M15', cardId: 'cardStageM15', badgeId: 'badgeStageM15', textId: 'matrixM15', readyText: `0.705 OTE @ ${fmtPrice(sig.oteLevel)}` },
+          { tf: 'M5', cardId: 'cardStageM5', badgeId: 'badgeStageM5', textId: 'matrixM5', readyText: `CHoCH · SL ${fmtPrice(sig.stop)}` }
+        ];
+
+        for (const item of stageMap) {
+          const st = evalData.stageStatuses.find((s) => s.tf === item.tf);
+          const cardEl = document.getElementById(item.cardId);
+          const badgeEl = document.getElementById(item.badgeId);
+          const textEl = document.getElementById(item.textId);
+
+          if (st && st.isComplete) {
+            cardEl.className = 'p-2 rounded-lg bg-[#161b22] border border-[#10b981]/40';
+            badgeEl.textContent = 'READY';
+            badgeEl.className = 'text-emerald-400 font-bold';
+            textEl.textContent = item.readyText;
+            textEl.className = 'font-semibold text-slate-200 mt-0.5 truncate';
+          } else {
+            cardEl.className = 'p-2 rounded-lg bg-[#161b22] border border-amber-400/50';
+            badgeEl.textContent = 'WAIT';
+            badgeEl.className = 'text-amber-300 font-bold';
+            const firstMissing = st && st.missingItems.length ? st.missingItems[0] : 'Requirements pending';
+            textEl.textContent = `Missing: ${firstMissing}`;
+            textEl.className = 'font-semibold text-amber-200 mt-0.5 truncate';
+          }
+        }
+
+        const structTag = document.getElementById('structureTag');
+        const analysisTitle = document.getElementById('analysisBoxTitle');
+        const analysisText = document.getElementById('marketAnalysisText');
+
+        if (evalData.isSetupValid) {
+          analysisTitle.textContent = 'AURORA Entry Reason & Confluence';
+          structTag.textContent = sig.structureTag;
+          structTag.className = isShort
+            ? 'text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30'
+            : 'text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+
+          analysisText.innerHTML = sig.summary
+            .replace(fmtPrice(sig.entry), `<span class="font-mono-num text-white font-semibold">${fmtPrice(sig.entry)}</span>`)
+            .replace(fmtPrice(sig.stop), `<span class="font-mono-num text-rose-300 font-semibold">${fmtPrice(sig.stop)}</span>`)
+            .replace(fmtPrice(sig.target), `<span class="font-mono-num text-emerald-300 font-semibold">${fmtPrice(sig.target)}</span>`);
+        } else {
+          const missingSummary = evalData.incompleteStages
+            .map((s) => `<strong>${s.tf}</strong> (${s.missingItems.join('; ')})`)
+            .join(' • ');
+          analysisTitle.textContent = 'AURORA Wait Reason & Missing Stage';
+          structTag.textContent = `Awaiting ${evalData.incompleteStages.map((s) => s.tf).join(', ')}`;
+          structTag.className = 'text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30';
+          analysisText.innerHTML = `Standing by on <strong>${cfg.symbol} (${appState.timeframe})</strong>: ${missingSummary}. Once every stage is verified, AURORA unlocks the ${sig.direction} entry box and risk parameters.`;
+        }
+
+        renderChecklist();
+        renderAnnotationsGrid();
+      }
+
+      function renderAnnotationsGrid() {
+        const sig = appState.signal;
+        const evalData = evaluateFourStages();
+        const items = [
+          {
+            key: 'PDH/PDL',
+            count: 2,
+            detail: `Stage 1 (H4 Bias): Previous Day High at ${fmtPrice(sig.pdh)} and Previous Day Low at ${fmtPrice(sig.pdl)}.`
+          },
+          {
+            key: 'Sweep/MSS',
+            count: 2,
+            detail: `Stage 2 (H1 Setup): Liquidity Sweep at ${fmtPrice(sig.sweepLevel)} followed by displacement MSS at ${fmtPrice(sig.mssLevel)}.`
+          },
+          {
+            key: 'OB & FVG',
+            count: 2,
+            detail: `Stage 2/3 Zones: Order Block (${fmtPrice(sig.obZone.bottom)}–${fmtPrice(sig.obZone.top)}) and FVG (${fmtPrice(sig.fvgZone.bottom)}–${fmtPrice(sig.fvgZone.top)}).`
+          },
+          {
+            key: '0.705 OTE',
+            count: 1,
+            detail: `Stage 3 (M15 Confirmation): Optimal Trade Entry 0.705 Fibonacci retracement aligned at ${fmtPrice(sig.oteLevel)}.`
+          },
+          {
+            key: 'M5 Entry',
+            count: evalData.isSetupValid ? 3 : 0,
+            detail: evalData.isSetupValid
+              ? `Stage 4 (M5 Entry): CHoCH trigger at ${fmtPrice(sig.entry)}, Stop Loss beyond swing at ${fmtPrice(sig.stop)}, Target 1:2.5 at ${fmtPrice(sig.target)}.`
+              : `Stage 4 (M5 Entry): Entry box locked in WAIT until all 4 stages are verified.`
+          }
+        ];
+
+        const total = items.reduce((acc, item) => acc + item.count, 0);
+        document.getElementById('totalAnnotationsCount').textContent = `${total} active`;
+
+        annotationsGrid.innerHTML = items
+          .map((item) => {
+            const isSelected = appState.selectedAnnotationCat === item.key;
+            return `
+              <button type="button" data-ann="${item.key}"
+                class="ann-pill rounded-lg p-1.5 border text-center transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#00f5d4]/15 border-[#00f5d4] text-white'
+                    : 'bg-[#161b22] hover:bg-[#1c222d] border-[#262e3d] text-slate-300'
+                }">
+                <div class="text-xs font-mono-num font-bold text-[#00f5d4]">${item.count}</div>
+                <div class="text-[10px] truncate mt-0.5">${item.key}</div>
+              </button>
+            `;
+          })
+          .join('');
+
+        annotationsGrid.querySelectorAll('.ann-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.ann;
+            appState.selectedAnnotationCat = appState.selectedAnnotationCat === key ? null : key;
+            renderAnnotationsGrid();
+
+            if (appState.selectedAnnotationCat) {
+              const found = items.find((i) => i.key === key);
+              annotationDetailBox.classList.remove('hidden');
+              annotationDetailBox.innerHTML = `<strong class="text-[#00f5d4]">${found.key}:</strong> ${found.detail}`;
+            } else {
+              annotationDetailBox.classList.add('hidden');
+            }
+          });
+        });
+      }
+
+      function triggerChartScan(randomizeSignal = false) {
+        if (randomizeSignal) {
+          appState.signal = buildSignalSetup(appState.asset, appState.timeframe, true);
+          appState.candles = generateCandles(appState.asset, appState.timeframe, Math.floor(Math.random() * 6));
+        }
+        appState.isScanning = true;
+        appState.scanProgress = 0;
+        appState.scanStartTime = performance.now();
+        appState.showOverlays = false;
+        scanningBadge.classList.remove('hidden');
+        syncUI();
+      }
+
+      function resizeCanvas() {
+        const rect = chartContainer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getChartGeometry() {
+        const rect = chartContainer.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+        const rightAxisWidth = width < 480 ? 60 : 76;
+        const bottomAxisHeight = 24;
+        const topPad = 14;
+        const bottomPad = 12;
+
+        const plotLeft = 8;
+        const plotRight = Math.max(plotLeft + 60, width - rightAxisWidth);
+        const plotTop = topPad;
+        const plotBottom = Math.max(plotTop + 60, height - bottomAxisHeight - bottomPad);
+        const plotWidth = plotRight - plotLeft;
+        const plotHeight = plotBottom - plotTop;
+
+        const total = appState.candles.length;
+        const count = Math.min(total, Math.max(20, appState.visibleCount));
+        const maxOffset = Math.max(0, total - count);
+        appState.scrollOffset = Math.max(0, Math.min(maxOffset, appState.scrollOffset));
+
+        const endIdx = total - appState.scrollOffset;
+        const startIdx = Math.max(0, endIdx - count);
+        const slice = appState.candles.slice(startIdx, endIdx);
+
+        const sig = appState.signal;
+        let minP = Infinity;
+        let maxP = -Infinity;
+        for (const c of slice) {
+          if (c.low < minP) minP = c.low;
+          if (c.high > maxP) maxP = c.high;
+        }
+        if (appState.showOverlays && sig) {
+          minP = Math.min(minP, sig.target, sig.stop, sig.pdl, sig.pdh, sig.sweepLevel);
+          maxP = Math.max(maxP, sig.target, sig.stop, sig.pdl, sig.pdh, sig.sweepLevel);
+        }
+
+        const padRange = (maxP - minP || 1) * 0.11;
+        minP -= padRange;
+        maxP += padRange;
+
+        const priceToY = (price) => {
+          const ratio = (maxP - price) / (maxP - minP || 1);
+          return plotTop + ratio * plotHeight;
+        };
+
+        const yToPrice = (y) => {
+          const ratio = (y - plotTop) / (plotHeight || 1);
+          return maxP - ratio * (maxP - minP);
+        };
+
+        const slotWidth = plotWidth / Math.max(1, slice.length);
+        const indexToX = (localIdx) => plotLeft + (localIdx + 0.5) * slotWidth;
+
+        return {
+          width,
+          height,
+          plotLeft,
+          plotRight,
+          plotTop,
+          plotBottom,
+          plotWidth,
+          plotHeight,
+          rightAxisWidth,
+          bottomAxisHeight,
+          slice,
+          startIdx,
+          slotWidth,
+          minP,
+          maxP,
+          priceToY,
+          yToPrice,
+          indexToX
+        };
+      }
+
+      function renderChart(now) {
+        if (appState.isScanning) {
+          const elapsed = now - appState.scanStartTime;
+          appState.scanProgress = Math.min(1, elapsed / appState.scanDuration);
+          if (appState.scanProgress >= 1) {
+            appState.isScanning = false;
+            appState.showOverlays = true;
+            scanningBadge.classList.add('hidden');
+            const evalData = evaluateFourStages();
+            if (evalData.isSetupValid) {
+              showToast(
+                'AURORA 4/4 Stages Verified',
+                `Valid ${appState.signal.direction} setup unlocked on ${appState.asset}.`,
+                'success'
+              );
+            } else {
+              const missingTfs = evalData.incompleteStages.map((s) => s.tf).join(', ');
+              showToast(
+                `WAIT — Incomplete (${missingTfs})`,
+                `No entry box shown because ${missingTfs} requirements are not yet complete.`,
+                'warn'
+              );
+            }
+          }
+        }
+
+        const g = getChartGeometry();
+        ctx.clearRect(0, 0, g.width, g.height);
+
+        ctx.fillStyle = '#0d1117';
+        ctx.fillRect(0, 0, g.width, g.height);
+
+        const gridRows = 6;
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        for (let r = 0; r <= gridRows; r++) {
+          const frac = r / gridRows;
+          const y = g.plotTop + frac * g.plotHeight;
+          const priceVal = g.maxP - frac * (g.maxP - g.minP);
+
+          ctx.strokeStyle = 'rgba(38, 46, 61, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(g.plotLeft, y);
+          ctx.lineTo(g.plotRight, y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#8b949e';
+          ctx.fillText(fmtPrice(priceVal), g.plotRight + 6, y);
+        }
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const timeStep = Math.max(1, Math.floor(g.slice.length / 6));
+        for (let i = 0; i < g.slice.length; i += timeStep) {
+          const c = g.slice[i];
+          const x = g.indexToX(i);
+          const hh = String(c.time.getHours()).padStart(2, '0');
+          const mm = String(c.time.getMinutes()).padStart(2, '0');
+          ctx.fillStyle = '#8b949e';
+          ctx.fillText(`${hh}:${mm}`, x, g.plotBottom + 16);
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(g.plotLeft, g.plotTop, g.plotWidth, g.plotHeight);
+        ctx.clip();
+
+        if (appState.showOverlays) {
+          const sig = appState.signal;
+          const isShort = sig.direction === 'SHORT';
+          const evalData = evaluateFourStages();
+
+          // Stage 1 (H4 Bias): PDH & PDL
+          const pdhY = g.priceToY(sig.pdh);
+          const pdlY = g.priceToY(sig.pdl);
+
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+
+          ctx.beginPath();
+          ctx.moveTo(g.plotLeft, pdhY);
+          ctx.lineTo(g.plotRight, pdhY);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(g.plotLeft, pdlY);
+          ctx.lineTo(g.plotRight, pdlY);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText(`PDH (H4) ${fmtPrice(sig.pdh)}`, g.plotLeft + 8, pdhY - 6);
+          ctx.fillText(`PDL (H4) ${fmtPrice(sig.pdl)}`, g.plotLeft + 8, pdlY - 6);
+
+          // Stage 2 (H1 Setup): Order Block (OB) & Fair Value Gap (FVG)
+          const obTop = g.priceToY(sig.obZone.top);
+          const obBot = g.priceToY(sig.obZone.bottom);
+          ctx.fillStyle = isShort ? 'rgba(239, 68, 68, 0.14)' : 'rgba(16, 185, 129, 0.14)';
+          ctx.strokeStyle = isShort ? 'rgba(248, 113, 113, 0.65)' : 'rgba(52, 211, 153, 0.65)';
+          ctx.lineWidth = 1;
+          ctx.fillRect(g.plotLeft, obTop, g.plotWidth, Math.max(4, obBot - obTop));
+          ctx.strokeRect(g.plotLeft, obTop, g.plotWidth, Math.max(4, obBot - obTop));
+
+          ctx.fillStyle = isShort ? '#fca5a5' : '#6ee7b7';
+          ctx.font = '600 10px "Inter", sans-serif';
+          ctx.fillText('H1 ORDER BLOCK (OB)', g.plotLeft + 8, obTop + 11);
+
+          const fvgTop = g.priceToY(sig.fvgZone.top);
+          const fvgBot = g.priceToY(sig.fvgZone.bottom);
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.15)';
+          ctx.strokeStyle = 'rgba(167, 139, 250, 0.7)';
+          ctx.fillRect(g.plotLeft, fvgTop, g.plotWidth, Math.max(4, fvgBot - fvgTop));
+          ctx.strokeRect(g.plotLeft, fvgTop, g.plotWidth, Math.max(4, fvgBot - fvgTop));
+
+          ctx.fillStyle = '#c4b5fd';
+          ctx.fillText('H1 FAIR VALUE GAP (FVG)', g.plotLeft + 8, fvgBot - 5);
+
+          // Liquidity Sweep & MSS
+          const sweepY = g.priceToY(sig.sweepLevel);
+          const sweepX = g.plotLeft + g.plotWidth * 0.34;
+          ctx.save();
+          ctx.strokeStyle = '#f472b6';
+          ctx.fillStyle = '#f472b6';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(sweepX, sweepY, 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`✕ LIQUIDITY SWEEP ${fmtPrice(sig.sweepLevel)}`, sweepX + 9, sweepY);
+          ctx.restore();
+
+          const mssY = g.priceToY(sig.mssLevel);
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(g.plotLeft + g.plotWidth * 0.25, mssY);
+          ctx.lineTo(g.plotRight, mssY);
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`H1 MSS / M5 CHoCH ${fmtPrice(sig.mssLevel)}`, g.plotRight - 8, mssY - 6);
+          ctx.restore();
+
+          // Stage 3 (M15 Confirmation): 0.705 OTE Fibonacci Zone
+          const oteY = g.priceToY(sig.oteLevel);
+          const oteBandH = 14;
+          ctx.fillStyle = 'rgba(0, 245, 212, 0.14)';
+          ctx.fillRect(g.plotLeft + g.plotWidth * 0.42, oteY - oteBandH / 2, g.plotWidth * 0.58, oteBandH);
+
+          ctx.save();
+          ctx.strokeStyle = '#00f5d4';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(g.plotLeft + g.plotWidth * 0.42, oteY);
+          ctx.lineTo(g.plotRight, oteY);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#00f5d4';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`0.705 OTE FIB (M15) ${fmtPrice(sig.oteLevel)}`, g.plotLeft + g.plotWidth * 0.43, oteY - 9);
+
+          // Stage 4 (M5 Entry): ONLY draw Entry / SL / TP Position Box when all 4 stages are complete
+          if (evalData.isSetupValid) {
+            const boxLeft = g.plotLeft + g.plotWidth * 0.62;
+            const boxWidth = Math.max(96, g.plotWidth * 0.34);
+            const entryY = g.priceToY(sig.entry);
+            const stopY = g.priceToY(sig.stop);
+            const targetY = g.priceToY(sig.target);
+
+            const riskTop = Math.min(entryY, stopY);
+            const riskHeight = Math.abs(stopY - entryY);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(boxLeft, riskTop, boxWidth, Math.max(3, riskHeight));
+            ctx.strokeRect(boxLeft, riskTop, boxWidth, Math.max(3, riskHeight));
+
+            const rewardTop = Math.min(entryY, targetY);
+            const rewardHeight = Math.abs(targetY - entryY);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+            ctx.fillRect(boxLeft, rewardTop, boxWidth, Math.max(3, rewardHeight));
+            ctx.strokeRect(boxLeft, rewardTop, boxWidth, Math.max(3, rewardHeight));
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(boxLeft, entryY);
+            ctx.lineTo(boxLeft + boxWidth, entryY);
+            ctx.stroke();
+
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#fca5a5';
+            ctx.fillText(`SL (SWING) ${fmtPrice(sig.stop)}`, boxLeft + 6, stopY + (isShort ? -6 : 12));
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`M5 ${sig.direction} ${fmtPrice(sig.entry)} (1:2.5)`, boxLeft + 6, entryY - 5);
+
+            ctx.fillStyle = '#6ee7b7';
+            ctx.fillText(`TP (2.5R) ${fmtPrice(sig.target)}`, boxLeft + 6, targetY + (isShort ? 12 : -6));
+          }
+        }
+
+        // Candlesticks
+        const bodyWidth = Math.max(2.5, Math.min(14, g.slotWidth * 0.62));
+        for (let i = 0; i < g.slice.length; i++) {
+          const c = g.slice[i];
+          const x = g.indexToX(i);
+          const isBull = c.close >= c.open;
+          const color = isBull ? '#10b981' : '#ef4444';
+
+          const openY = g.priceToY(c.open);
+          const closeY = g.priceToY(c.close);
+          const highY = g.priceToY(c.high);
+          const lowY = g.priceToY(c.low);
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, highY);
+          ctx.lineTo(x, lowY);
+          ctx.stroke();
+
+          const topY = Math.min(openY, closeY);
+          const bodyH = Math.max(1.5, Math.abs(closeY - openY));
+          ctx.fillStyle = color;
+          ctx.fillRect(x - bodyWidth / 2, topY, bodyWidth, bodyH);
+        }
+
+        // Custom Drawings
+        for (const d of appState.drawings) {
+          drawUserShape(ctx, g, d);
+        }
+        if (appState.draftDrawing) {
+          drawUserShape(ctx, g, appState.draftDrawing);
+        }
+
+        // Scan Laser Sweep
+        if (appState.isScanning) {
+          const scanX = g.plotLeft + appState.scanProgress * g.plotWidth;
+          const trailGrad = ctx.createLinearGradient(g.plotLeft, 0, scanX, 0);
+          trailGrad.addColorStop(0, 'rgba(139, 92, 246, 0.05)');
+          trailGrad.addColorStop(1, 'rgba(0, 245, 212, 0.16)');
+          ctx.fillStyle = trailGrad;
+          ctx.fillRect(g.plotLeft, g.plotTop, Math.max(0, scanX - g.plotLeft), g.plotHeight);
+
+          ctx.save();
+          ctx.shadowColor = '#00f5d4';
+          ctx.shadowBlur = 16;
+          ctx.strokeStyle = '#00f5d4';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(scanX, g.plotTop);
+          ctx.lineTo(scanX, g.plotBottom);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Hover Crosshair
+        if (
+          appState.hoverX !== null &&
+          appState.hoverY !== null &&
+          appState.hoverX >= g.plotLeft &&
+          appState.hoverX <= g.plotRight &&
+          appState.hoverY >= g.plotTop &&
+          appState.hoverY <= g.plotBottom &&
+          !appState.isDragging
+        ) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = 1;
+
+          ctx.beginPath();
+          ctx.moveTo(appState.hoverX, g.plotTop);
+          ctx.lineTo(appState.hoverX, g.plotBottom);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(g.plotLeft, appState.hoverY);
+          ctx.lineTo(g.plotRight, appState.hoverY);
+          ctx.stroke();
+          ctx.restore();
+
+          const hoverPrice = g.yToPrice(appState.hoverY);
+          ctx.fillStyle = '#1c222d';
+          ctx.strokeStyle = '#00f5d4';
+          ctx.lineWidth = 1;
+          ctx.fillRect(g.plotRight + 2, appState.hoverY - 10, g.rightAxisWidth - 4, 20);
+          ctx.strokeRect(g.plotRight + 2, appState.hoverY - 10, g.rightAxisWidth - 4, 20);
+
+          ctx.fillStyle = '#00f5d4';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fmtPrice(hoverPrice), g.plotRight + 6, appState.hoverY);
+        }
+
+        ctx.restore();
+        requestAnimationFrame(renderChart);
+      }
+
+      function drawUserShape(context, g, shape) {
+        const x1 = g.plotLeft + Math.min(shape.x1Ratio, shape.x2Ratio) * g.plotWidth;
+        const x2 = g.plotLeft + Math.max(shape.x1Ratio, shape.x2Ratio) * g.plotWidth;
+        const rawX1 = g.plotLeft + shape.x1Ratio * g.plotWidth;
+        const rawX2 = g.plotLeft + shape.x2Ratio * g.plotWidth;
+        const y1 = g.priceToY(shape.p1);
+        const y2 = g.priceToY(shape.p2);
+
+        if (shape.type === 'trendline') {
+          context.save();
+          context.strokeStyle = '#00f5d4';
+          context.lineWidth = 2;
+          context.beginPath();
+          context.moveTo(rawX1, y1);
+          context.lineTo(rawX2, y2);
+          context.stroke();
+          context.restore();
+        } else if (shape.type === 'fib') {
+          const spanX = Math.max(60, x2 - x1);
+          const levels = [
+            { r: 0, label: '0.00', color: '#94a3b8' },
+            { r: 0.5, label: '0.50 EQ', color: '#38bdf8' },
+            { r: 0.618, label: '0.618', color: '#c4b5fd' },
+            { r: 0.705, label: '0.705 OTE', color: '#00f5d4', highlight: true },
+            { r: 0.786, label: '0.786', color: '#c4b5fd' },
+            { r: 1, label: '1.00', color: '#94a3b8' }
+          ];
+          context.save();
+          context.font = '600 10px "JetBrains Mono", monospace';
+          context.textAlign = 'left';
+
+          for (const lv of levels) {
+            const p = shape.p1 + (shape.p2 - shape.p1) * lv.r;
+            const ly = g.priceToY(p);
+            if (lv.highlight) {
+              context.fillStyle = 'rgba(0, 245, 212, 0.16)';
+              context.fillRect(x1, ly - 6, spanX, 12);
+            }
+            context.strokeStyle = lv.color;
+            context.lineWidth = lv.highlight ? 1.6 : 1;
+            context.setLineDash(lv.highlight ? [] : [4, 3]);
+            context.beginPath();
+            context.moveTo(x1, ly);
+            context.lineTo(x1 + spanX, ly);
+            context.stroke();
+
+            context.fillStyle = lv.color;
+            context.fillText(`${lv.label} (${fmtPrice(p)})`, x1 + 4, ly - 3);
+          }
+          context.restore();
+        } else if (shape.type === 'zone') {
+          const top = Math.min(y1, y2);
+          const h = Math.max(8, Math.abs(y2 - y1));
+          const w = Math.max(30, x2 - x1);
+          context.save();
+          context.fillStyle = 'rgba(139, 92, 246, 0.2)';
+          context.strokeStyle = '#a78bfa';
+          context.lineWidth = 1.3;
+          context.fillRect(x1, top, w, h);
+          context.strokeRect(x1, top, w, h);
+          context.fillStyle = '#ddd6fe';
+          context.font = '600 10px "Inter", sans-serif';
+          context.fillText('CUSTOM OB / FVG', x1 + 6, top + 12);
+          context.restore();
+        } else if (shape.type === 'ruler') {
+          const top = Math.min(y1, y2);
+          const h = Math.max(6, Math.abs(y2 - y1));
+          const w = Math.max(24, x2 - x1);
+          const diff = Math.abs(shape.p2 - shape.p1);
+          const labelVal =
+            appState.asset === 'XAUUSD'
+              ? `${diff.toFixed(2)} pts`
+              : appState.asset === 'NAS100'
+              ? `${diff.toFixed(1)} pts`
+              : `${Math.round(diff * 10000)} pips`;
+
+          context.save();
+          context.fillStyle = 'rgba(56, 189, 248, 0.18)';
+          context.strokeStyle = '#38bdf8';
+          context.lineWidth = 1.2;
+          context.fillRect(x1, top, w, h);
+          context.strokeRect(x1, top, w, h);
+          context.fillStyle = '#ffffff';
+          context.font = '700 10px "JetBrains Mono", monospace';
+          context.fillText(`Δ ${labelVal}`, x1 + 6, top + Math.min(h - 4, 13));
+          context.restore();
+        }
+      }
+
+      function getCanvasPoint(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches && evt.touches[0] ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches && evt.touches[0] ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function handlePointerDown(evt) {
+        const pt = getCanvasPoint(evt);
+        const g = getChartGeometry();
+        appState.isDragging = true;
+        appState.dragStartX = pt.x;
+        appState.dragStartY = pt.y;
+        appState.dragStartScroll = appState.scrollOffset;
+
+        const xRatio = Math.max(0, Math.min(1, (pt.x - g.plotLeft) / (g.plotWidth || 1)));
+        const priceAtPt = g.yToPrice(pt.y);
+
+        if (['trendline', 'fib', 'zone', 'ruler'].includes(appState.activeTool)) {
+          appState.draftDrawing = {
+            type: appState.activeTool,
+            x1Ratio: xRatio,
+            p1: priceAtPt,
+            x2Ratio: Math.min(1, xRatio + 0.12),
+            p2: priceAtPt
+          };
+        }
+      }
+
+      function handlePointerMove(evt) {
+        const pt = getCanvasPoint(evt);
+        appState.hoverX = pt.x;
+        appState.hoverY = pt.y;
+
+        if (!appState.isDragging) return;
+
+        const g = getChartGeometry();
+        if (appState.activeTool === 'crosshair') {
+          const dx = pt.x - appState.dragStartX;
+          const barsMoved = Math.round(-dx / Math.max(4, g.slotWidth));
+          const maxOffset = Math.max(0, appState.candles.length - appState.visibleCount);
+          appState.scrollOffset = Math.max(0, Math.min(maxOffset, appState.dragStartScroll + barsMoved));
+        } else if (appState.draftDrawing) {
+          const xRatio = Math.max(0, Math.min(1, (pt.x - g.plotLeft) / (g.plotWidth || 1)));
+          const priceAtPt = g.yToPrice(pt.y);
+          appState.draftDrawing.x2Ratio = xRatio;
+          appState.draftDrawing.p2 = priceAtPt;
+        }
+      }
+
+      function handlePointerUp() {
+        if (appState.draftDrawing) {
+          appState.drawings.push(appState.draftDrawing);
+          appState.draftDrawing = null;
+        }
+        appState.isDragging = false;
+      }
+
+      canvas.addEventListener('mousedown', handlePointerDown);
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+
+      canvas.addEventListener('touchstart', handlePointerDown, { passive: true });
+      window.addEventListener('touchmove', handlePointerMove, { passive: true });
+      window.addEventListener('touchend', handlePointerUp);
+
+      canvas.addEventListener('mouseleave', () => {
+        appState.hoverX = null;
+        appState.hoverY = null;
+      });
+
+      canvas.addEventListener(
+        'wheel',
+        (evt) => {
+          evt.preventDefault();
+          const zoomDelta = evt.deltaY > 0 ? 6 : -6;
+          appState.visibleCount = Math.max(24, Math.min(appState.candles.length, appState.visibleCount + zoomDelta));
+        },
+        { passive: false }
+      );
+
+      assetSelect.addEventListener('change', (e) => {
+        appState.asset = e.target.value;
+        appState.signal = buildSignalSetup(appState.asset, appState.timeframe, false);
+        appState.candles = generateCandles(appState.asset, appState.timeframe, 0);
+        appState.scrollOffset = 0;
+        appState.showOverlays = true;
+        syncUI();
+      });
+
+      tfButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.timeframe = btn.dataset.tf;
+          appState.signal = buildSignalSetup(appState.asset, appState.timeframe, false);
+          appState.candles = generateCandles(appState.asset, appState.timeframe, 0);
+          appState.showOverlays = true;
+          syncUI();
+        });
+      });
+
+      document.getElementById('quickSellBtn').addEventListener('click', () => {
+        showToast('Sell Quote', `${appState.asset} Bid @ ${fmtPrice(appState.bid)} — Complete all 4 stages before executing.`, 'short');
+      });
+
+      document.getElementById('quickBuyBtn').addEventListener('click', () => {
+        showToast('Buy Quote', `${appState.asset} Ask @ ${fmtPrice(appState.ask)} — Complete all 4 stages before executing.`, 'success');
+      });
+
+      analyzeChartBtn.addEventListener('click', () => triggerChartScan(false));
+      reanalyzeBtn.addEventListener('click', () => triggerChartScan(true));
+
+      resetViewBtn.addEventListener('click', () => {
+        appState.visibleCount = 72;
+        appState.scrollOffset = 0;
+        appState.showOverlays = true;
+        syncUI();
+        showToast('View Reset', 'Chart zoom and scroll position reset.', 'info');
+      });
+
+      const toolHints = {
+        crosshair: 'Drag to pan • Scroll to zoom • Complete all 4 stages to unlock trade entry',
+        trendline: 'Click and drag across candles to draw a custom trendline',
+        fib: 'Click and drag from swing high to swing low to highlight 0.705 OTE Fibonacci',
+        zone: 'Click and drag on the chart to mark a custom Order Block or FVG rectangle',
+        ruler: 'Click and drag to measure price points / pips distance'
+      };
+
+      toolButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tool = btn.dataset.tool;
+          appState.activeTool = tool;
+          toolHintBar.textContent = toolHints[tool] || toolHints.crosshair;
+
+          toolButtons.forEach((b) => {
+            const active = b.dataset.tool === tool;
+            b.className = active
+              ? 'tool-btn w-8 h-8 rounded-lg flex items-center justify-center bg-[#00f5d4]/15 text-[#00f5d4] border border-[#00f5d4]/40 transition cursor-pointer'
+              : 'tool-btn w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1c222d] border border-transparent transition cursor-pointer';
+          });
+        });
+      });
+
+      clearDrawingsBtn.addEventListener('click', () => {
+        appState.drawings = [];
+        appState.draftDrawing = null;
+        showToast('Drawings Cleared', 'All custom annotations removed from chart.', 'info');
+      });
+
+      function switchCoPilotTab(targetTab) {
+        appState.activeTab = targetTab;
+
+        const sectionTitleEl = document.getElementById('activeSectionTitle');
+        if (sectionTitleEl) {
+          sectionTitleEl.textContent = SECTION_TITLES[targetTab] || 'Strategy & Signal';
+        }
+
+        document.querySelectorAll('.side-nav-btn').forEach((navBtn) => {
+          const isActive = navBtn.dataset.nav === targetTab;
+          navBtn.className = isActive
+            ? 'side-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#1c222d] text-white border border-[#262e3d] transition cursor-pointer whitespace-nowrap'
+            : 'side-nav-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1c222d]/70 border border-transparent transition cursor-pointer whitespace-nowrap';
+        });
+
+        document.querySelectorAll('.copilot-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `tabView-${targetTab}`);
+        });
+      }
+
+      document.querySelectorAll('.side-nav-btn').forEach((navBtn) => {
+        navBtn.addEventListener('click', () => switchCoPilotTab(navBtn.dataset.nav));
+      });
+
+      document.getElementById('openChecklistShortcut').addEventListener('click', () => {
+        switchCoPilotTab('checklist');
+      });
+
+      document.getElementById('presetCompleteAllBtn').addEventListener('click', () => {
+        appState.checklist = createChecklist('complete');
+        syncUI();
+        showToast('All 4 Stages Complete', 'H4, H1, M15, and M5 verified — entry box unlocked.', 'success');
+      });
+
+      document.getElementById('presetMissingH1Btn').addEventListener('click', () => {
+        appState.checklist = createChecklist('missingH1');
+        syncUI();
+        showToast('WAIT — Incomplete H1', 'H1 Order Block/FVG unchecked — entry box hidden until H1 completes.', 'warn');
+      });
+
+      document.getElementById('presetClearAllBtn').addEventListener('click', () => {
+        appState.checklist = createChecklist('none');
+        syncUI();
+        showToast('All Stages Reset', 'All 4 timeframes set to WAIT.', 'warn');
+      });
+
+      executeTradeBtn.addEventListener('click', () => {
+        const evalData = evaluateFourStages();
+        if (!evalData.isSetupValid) {
+          const missingTfs = evalData.incompleteStages.map((s) => s.tf).join(', ');
+          showToast('Trade Blocked (WAIT)', `Cannot execute until ${missingTfs} requirements are complete.`, 'warn');
+          return;
+        }
+
+        const sig = appState.signal;
+        const cfg = ASSET_CONFIG[appState.asset];
+        const lots = Math.max(0.01, parseFloat(lotSizeInput.value) || 1.0);
+
+        const priceDiffRisk = Math.abs(sig.entry - sig.stop);
+        const priceDiffReward = Math.abs(sig.target - sig.entry);
+
+        const riskUsd =
+          appState.asset === 'XAUUSD'
+            ? (priceDiffRisk * 100 * lots).toFixed(2)
+            : appState.asset === 'NAS100'
+            ? (priceDiffRisk * cfg.pipValuePerLot * lots).toFixed(2)
+            : (priceDiffRisk * 10000 * cfg.pipValuePerLot * lots).toFixed(2);
+
+        const rewardUsd =
+          appState.asset === 'XAUUSD'
+            ? (priceDiffReward * 100 * lots).toFixed(2)
+            : appState.asset === 'NAS100'
+            ? (priceDiffReward * cfg.pipValuePerLot * lots).toFixed(2)
+            : (priceDiffReward * 10000 * cfg.pipValuePerLot * lots).toFixed(2);
+
+        const orderRecord = {
+          id: `AUR-${Math.floor(1000 + Math.random() * 9000)}`,
+          direction: sig.direction,
+          symbol: cfg.symbol,
+          tf: appState.timeframe,
+          lots: lots.toFixed(2),
+          entry: fmtPrice(sig.entry),
+          stop: fmtPrice(sig.stop),
+          target: fmtPrice(sig.target),
+          riskUsd,
+          rewardUsd,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+
+        appState.executedTrades.unshift(orderRecord);
+        renderTradeLog();
+
+        showToast(
+          `AURORA ${sig.direction} Executed (${lots.toFixed(2)} Lot)`,
+          `${cfg.symbol} @ ${orderRecord.entry} | Risk: -$${riskUsd} → Target: +$${rewardUsd}`,
+          sig.direction === 'SHORT' ? 'short' : 'success'
+        );
+      });
+
+      function renderTradeLog() {
+        const listEl = document.getElementById('tradeLogList');
+        const countEl = document.getElementById('tradeCountLabel');
+        countEl.textContent = `${appState.executedTrades.length} order${appState.executedTrades.length === 1 ? '' : 's'}`;
+
+        const sideTradeBadge = document.getElementById('sideTradeBadge');
+        if (sideTradeBadge) {
+          sideTradeBadge.textContent = String(appState.executedTrades.length);
+        }
+
+        if (!appState.executedTrades.length) {
+          listEl.innerHTML = `<div class="text-slate-400 text-xs py-3 text-center border border-dashed border-[#262e3d] rounded-lg">No simulated trades executed yet. Complete all 4 stages to unlock trade execution.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = appState.executedTrades
+          .map(
+            (t) => `
+          <div class="p-2.5 rounded-lg bg-[#161b22] border border-[#262e3d] space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-num font-bold ${t.direction === 'SHORT' ? 'text-[#ef4444]' : 'text-[#10b981]'}">${t.direction} ${t.lots} ${t.symbol}</span>
+              <span class="text-[10px] font-mono-num text-slate-400">${t.time}</span>
+            </div>
+            <div class="text-[11px] font-mono-num text-slate-300">Entry ${t.entry} · SL ${t.stop} · TP ${t.target}</div>
+            <div class="flex justify-between text-[11px] font-mono-num">
+              <span class="text-rose-300">Risk: -$${t.riskUsd}</span>
+              <span class="text-emerald-300">Target: +$${t.rewardUsd}</span>
+            </div>
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      function appendChatBubble(sender, text, isUser = false) {
+        const bubble = document.createElement('div');
+        bubble.className = isUser
+          ? 'rounded-xl bg-[#00f5d4]/10 border border-[#00f5d4]/30 p-2.5 text-xs text-white leading-relaxed ml-4'
+          : 'rounded-xl bg-[#1c222d]/80 border border-[#262e3d] p-2.5 text-xs text-slate-200 leading-relaxed';
+
+        bubble.innerHTML = `
+          <div class="text-[10px] font-semibold ${isUser ? 'text-[#00f5d4]' : 'text-[#8b5cf6]'} mb-0.5">${sender}</div>
+          <div>${text}</div>
+        `;
+        chatMessages.appendChild(bubble);
+        const scrollBody = document.getElementById('copilotScrollBody');
+        scrollBody.scrollTop = scrollBody.scrollHeight;
+      }
+
+      function generateContextualReply(promptText) {
+        const q = promptText.toLowerCase();
+        const sig = appState.signal;
+        const pair = `${appState.asset} (${appState.timeframe})`;
+        const evalData = evaluateFourStages();
+
+        if (q.includes('wait') || q.includes('missing') || q.includes('why')) {
+          if (evalData.isSetupValid) {
+            return `<strong>All 4 stages are complete on ${pair}!</strong> H4 Bias, H1 Sweep/MSS/OB/FVG, M15 0.705 OTE, and M5 CHoCH are verified, so AURORA is ready for a <strong>${sig.direction}</strong> entry at <strong>${fmtPrice(sig.entry)}</strong>.`;
+          }
+          const details = evalData.incompleteStages
+            .map((s) => `<strong>${s.step}</strong> is missing: <em>${s.missingItems.join(', ')}</em>`)
+            .join('<br/>• ');
+          return `<strong>Why AURORA is in WAIT on ${pair}:</strong><br/>• ${details}<br/>Until every stage is complete, the entry box stays hidden to avoid premature trades.`;
+        }
+        if (q.includes('0.705') || q.includes('ote')) {
+          return `<strong>Stage 3 (M15 Confirmation) on ${pair}:</strong> Optimal Trade Entry <strong>0.705 Fibonacci</strong> is aligned around <strong>${fmtPrice(sig.oteLevel)}</strong> inside the H1 Order Block &amp; FVG zone.`;
+        }
+        if (q.includes('sl') || q.includes('entry') || q.includes('reason')) {
+          if (!evalData.isSetupValid) {
+            const missingTfs = evalData.incompleteStages.map((s) => s.tf).join(', ');
+            return `<strong>Entry Box Locked (WAIT):</strong> Complete <strong>${missingTfs}</strong> in the Checklist first so AURORA can unlock the ${sig.direction} entry at ${fmtPrice(sig.entry)} and Stop Loss at ${fmtPrice(sig.stop)}.`;
+          }
+          return `<strong>Stage 4 (M5 Entry) on ${pair}:</strong> After M5 CHoCH confirmation, enter <strong>${sig.direction}</strong> at <strong>${fmtPrice(sig.entry)}</strong> with Stop Loss beyond swing ${sig.direction === 'SHORT' ? 'high' : 'low'} at <strong>${fmtPrice(sig.stop)}</strong> and Target at <strong>${fmtPrice(sig.target)}</strong>.`;
+        }
+        return evalData.isSetupValid
+          ? `On <strong>${pair}</strong>, all 4 stages are verified for <strong>${sig.direction}</strong>: Entry <strong>${fmtPrice(sig.entry)}</strong>, SL <strong>${fmtPrice(sig.stop)}</strong>, TP <strong>${fmtPrice(sig.target)}</strong>.`
+          : `On <strong>${pair}</strong>, AURORA is currently in <strong>WAIT</strong> because <strong>${evalData.incompleteStages.map((s) => s.tf).join(', ')}</strong> still has incomplete requirements.`;
+      }
+
+      function handleUserPrompt(text) {
+        const clean = text.trim();
+        if (!clean) return;
+        switchCoPilotTab('chat');
+        appendChatBubble('YOU', clean, true);
+        const reply = generateContextualReply(clean);
+        setTimeout(() => {
+          appendChatBubble('AURORA AI', reply, false);
+        }, 180);
+      }
+
+      document.querySelectorAll('.chip-btn').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          handleUserPrompt(chip.dataset.prompt);
+        });
+      });
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = chatInput.value;
+        chatInput.value = '';
+        handleUserPrompt(val);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      appState.candles = generateCandles(appState.asset, appState.timeframe, 0);
+      resizeCanvas();
+      syncUI();
+      requestAnimationFrame(renderChart);
+    })();
+  </script>
+</body>
+</html>
